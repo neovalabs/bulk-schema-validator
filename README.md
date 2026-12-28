@@ -1,7 +1,7 @@
 <h1 align="center">bulk-schema-validator</h1>
 
 <p align="center">
-  <strong>Validate structured data across your entire sitemap — not one page at a time.</strong>
+  <strong>Check the JSON-LD on many URLs in one run.</strong>
 </p>
 
 <p align="center">
@@ -12,14 +12,14 @@
 
 ---
 
-Google's Rich Results Test does one URL. Your template bug is on **four hundred**. This crawls every URL in a sitemap (or list), extracts all JSON-LD, and validates at scale — concurrently, with one summary at the end.
+Give it a sitemap, a file of URLs or the URLs themselves. It fetches each page, reads the JSON-LD and prints the problems per page with a total at the end. Use it to find template errors that repeat across a site.
 
-**Checks per page:**
-- JSON-LD present at all
-- Every block parses as valid JSON (with line numbers when it doesn't)
-- `@context` present
-- **Required properties** for 17 rich-result types (Article, Product, Offer, FAQPage, HowTo, Recipe, VideoObject, Event, LocalBusiness, JobPosting, Review…) — the ones whose absence makes Google drop the rich result
-- Recommended properties (reported as info, not failure)
+It checks that:
+- JSON-LD is present
+- every block parses as JSON (with the line number in the block if it doesn't)
+- `@context` is there on top-level objects
+- **required properties** are present for 17 types (Article, Product, Offer, FAQPage, HowTo, Recipe, VideoObject, Event, LocalBusiness, JobPosting, Review and others)
+- recommended properties are present (reported as info, not as an error)
 
 ## Usage
 
@@ -29,6 +29,17 @@ python3 bulk_schema_validator.py --sitemap https://example.com/sitemap_index.xml
 python3 bulk_schema_validator.py --file urls.txt --errors-only
 python3 bulk_schema_validator.py https://example.com/a/ https://example.com/b/ --json
 ```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--sitemap URL` | | Checks the URLs in a sitemap, including one level of sitemap index |
+| `--file FILE` | | File with one URL per line |
+| `--max` | 100 | Most URLs checked |
+| `--workers` | 8 | Parallel fetches |
+| `--timeout` | 20 | Seconds per request |
+| `--errors-only` | off | Prints only URLs with errors |
+| `--json` | off | JSON output |
+| `--version` | | Prints the version |
 
 ```
   ✗ https://example.com/product-x/
@@ -42,8 +53,16 @@ python3 bulk_schema_validator.py https://example.com/a/ https://example.com/b/ -
   400 checked · 12 with errors
 ```
 
-Follows sitemap-index nesting (Yoast/RankMath style), fetches concurrently (`--workers`), caps politely (`--max`, default 100), and exits non-zero when errors exist — drop it in CI so schema regressions never ship.
+The exit code is 1 if any URL has errors or can't be fetched, and 2 if the sitemap can't be read or no URLs are given, so it can run in CI.
+
+## Limits
+
+- The required and recommended lists are a shortened set built into the script and don't match Google's rich result documentation exactly (Google lists no required properties for Article, for example). Passing doesn't mean a page is eligible; confirm with the Rich Results Test.
+- Google no longer shows HowTo or FAQ rich results. The script still checks both types.
+- Only exact type names are checked, so subtypes like `Restaurant` aren't held to the `LocalBusiness` rules.
+- JSON-LD only. No microdata or RDFa, and nothing added by JavaScript.
+- Gzipped sitemaps aren't supported.
 
 ## License
 
-MIT © [SEO Pro Check](https://seoprocheck.com) · built by [@seoprocheck](https://github.com/seoprocheck).
+MIT license. Made by [Neova Labs](https://neovalabs.net), first published by [SEO ProCheck](https://seoprocheck.com).

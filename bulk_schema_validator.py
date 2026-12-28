@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """
-bulk-schema-validator — validate structured data across your whole sitemap.
+bulk-schema-validator: check the JSON-LD on many URLs.
 
-Single-page validators are fine until you have 500 pages. This crawls every
-URL in a sitemap (or list), extracts all JSON-LD, and validates at scale:
-JSON syntax, @context/@type presence, and required/recommended properties
-for the schema types Google actually shows rich results for.
+Fetches every URL in a sitemap or list, reads the JSON-LD and checks JSON
+syntax, @context, and the required and recommended properties for 17 schema
+types. The property lists are a shortened set, not Google's full rich result
+rules.
 
-Zero dependencies. Standard library only.
+Standard library only.
 
 Usage:
     python3 bulk_schema_validator.py --sitemap https://example.com/sitemap.xml
     python3 bulk_schema_validator.py --file urls.txt --max 200 --json
     python3 bulk_schema_validator.py https://example.com/page1/ https://example.com/page2/
 
-MIT License. https://github.com/seoprocheck/bulk-schema-validator
+MIT License. https://github.com/neovalabs/bulk-schema-validator
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ from urllib.error import URLError, HTTPError
 
 __version__ = "1.0.0"
 UA = ("Mozilla/5.0 (compatible; bulk-schema-validator/" + __version__ +
-      "; +https://github.com/seoprocheck/bulk-schema-validator)")
+      "; +https://github.com/neovalabs/bulk-schema-validator)")
 
 # Google rich-result types: required / recommended properties (practical subset)
 RULES = {
@@ -163,9 +163,9 @@ class C:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="bulk-schema-validator",
-                                description="Validate JSON-LD structured data across many URLs.")
+                                description="Check JSON-LD structured data on many URLs.")
     p.add_argument("urls", nargs="*")
-    p.add_argument("--sitemap", help="validate every URL in this sitemap")
+    p.add_argument("--sitemap", help="check the URLs in this sitemap (up to --max)")
     p.add_argument("--file", help="file with one URL per line")
     p.add_argument("--max", type=int, default=100, help="max URLs (default 100)")
     p.add_argument("--workers", type=int, default=8)
@@ -189,7 +189,7 @@ def main(argv=None) -> int:
     dropped = max(0, len(urls) - args.max)
     urls = urls[:args.max]
     if not urls:
-        p.error("no URLs — pass URLs, --file, or --sitemap")
+        p.error("no URLs: pass URLs, --file or --sitemap")
 
     results = []
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
